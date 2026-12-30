@@ -78,7 +78,7 @@ class ConjugationSelectionViewModelTest {
             )
 
         coEvery { contractDataLoader.loadOrDownloadContract("DE") } returns contract
-        every { conjugateDataManager.getStructuredConjugations("DE", contract, "essen") } returns mockData
+        every { conjugateDataManager.getStructuredConjugations("DE", contract, "essen", keepEmptyForms = true) } returns mockData
 
         val viewModel =
             ConjugationSelectionViewModel(
@@ -101,7 +101,7 @@ class ConjugationSelectionViewModelTest {
     fun loadConjugations_transitionsToEmptyState_whenVerbHasNoRows() {
         val contract = mockk<DataContract>()
         coEvery { contractDataLoader.loadOrDownloadContract("DE") } returns contract
-        every { conjugateDataManager.getStructuredConjugations("DE", contract, "nonexistent") } returns null
+        every { conjugateDataManager.getStructuredConjugations("DE", contract, "nonexistent", keepEmptyForms = true) } returns null
 
         val viewModel =
             ConjugationSelectionViewModel(
@@ -160,11 +160,11 @@ class ConjugationSelectionViewModelTest {
     fun loadConjugations_cancelsPreviousJob_whenNewLoadStarts() {
         val contract = mockk<DataContract>()
         coEvery { contractDataLoader.loadOrDownloadContract(any()) } returns contract
-        every { conjugateDataManager.getStructuredConjugations("DE", contract, "slowVerb") } answers {
+        every { conjugateDataManager.getStructuredConjugations("DE", contract, "slowVerb", keepEmptyForms = true) } answers {
             Thread.sleep(100)
             mapOf("Slow" to emptyMap())
         }
-        every { conjugateDataManager.getStructuredConjugations("DE", contract, "fastVerb") } returns
+        every { conjugateDataManager.getStructuredConjugations("DE", contract, "fastVerb", keepEmptyForms = true) } returns
             mapOf("Fast" to emptyMap())
 
         val viewModel =

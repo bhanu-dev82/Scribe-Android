@@ -106,12 +106,12 @@ class ConjugateDataManager(
                                 val resolvedForm = resolveConjugatedValue(rowData, form.value, database)
                                 form.label to resolvedForm
                             }
-                        val visiblePairs =
+                    val visiblePairs =
                         if (keepEmptyForms) pairs else pairs.filter { it.second.isNotEmpty() }
                     if (visiblePairs.any { it.second.isNotEmpty() }) {
                         categories[conjugationCategory.tenseTitle] = visiblePairs
                     }
-                
+                }
                 if (categories.isNotEmpty()) {
                     structuredData[tenseGroup.sectionTitle] = categories
                 }
