@@ -412,6 +412,16 @@ private fun CapitalizeConjugationsButton(
     }
 }
 
+internal fun <T> columnMajorRows(forms: List<T>): List<List<T>> {
+    val rowCount = (forms.size + 1) / 2
+    return List(rowCount) { rowIndex ->
+        listOfNotNull(
+            forms.getOrNull(rowIndex),
+            forms.getOrNull(rowIndex + rowCount),
+        )
+    }
+}
+
 @Composable
 private fun TenseOptionText(text: String) {
     Text(
@@ -490,7 +500,7 @@ private fun TenseGroupGridSection(
                         )
                     }
 
-                    val chunkedForms = forms.chunked(2)
+                    val chunkedForms = columnMajorRows(forms)
                     chunkedForms.forEachIndexed { rowIndex, pair ->
                         Row(
                             modifier =
@@ -586,7 +596,7 @@ private fun ConjugationCell(
         modifier =
             modifier
                 .fillMaxSize()
-                .clickable {
+                .clickable(enabled = form.isNotEmpty()) {
                     clipboardManager.setText(AnnotatedString(form))
                     Toast
                         .makeText(context, R.string.i18n_app_clipboard_copied_to_clipboard, Toast.LENGTH_SHORT)
@@ -605,14 +615,16 @@ private fun ConjugationCell(
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             )
-            Image(
-                painter = painterResource(id = R.drawable.ic_copy_vector),
-                contentDescription = stringResource(R.string.i18n_app_accessibility_copy_conjugation),
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
-                modifier =
-                    Modifier
-                        .size(18.dp),
-            )
+            if (form.isNotEmpty()) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_copy_vector),
+                    contentDescription = stringResource(R.string.i18n_app_accessibility_copy_conjugation),
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
+                    modifier =
+                        Modifier
+                            .size(18.dp),
+                )
+            }
         }
 
         Box(
