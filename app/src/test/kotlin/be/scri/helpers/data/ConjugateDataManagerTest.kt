@@ -389,4 +389,110 @@ class ConjugateDataManagerTest {
             assertEquals(listOf("åka"), ConjugateViewModel.searchVerbsInDatabase(db, "SV", "Åk").map { it.verb })
         }
     }
+
+    private fun contractWithForms(
+        sectionTitle: String,
+        categories: Map<Int, ConjugationCategory>,
+    ) = DataContract(
+        nouns = sampleContract.nouns,
+        verbs = Verbs(conjugations = mapOf(1 to TenseGroup(sectionTitle = sectionTitle, tenses = categories))),
+        translations = sampleContract.translations,
+    )
+
+    private fun createDatabaseWithMissingForms(): SQLiteDatabase {
+        val db = SQLiteDatabase.create(null)
+        db.execSQL(
+            """
+            CREATE TABLE verbs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                infinitive TEXT,
+                firstSingular TEXT,
+                secondSingular TEXT,
+                thirdSingular TEXT,
+                firstPlural TEXT,
+                secondPlural TEXT,
+                thirdPlural TEXT,
+                emptyOne TEXT,
+                emptyTwo TEXT
+            )
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO verbs (infinitive, firstSingular, secondSingular, thirdSingular, firstPlural, secondPlural, thirdPlural, emptyOne, emptyTwo)
+            VALUES ('ser', 'soy', '', 'es', 'somos', 'sois', 'son', '', '')
+            """.trimIndent(),
+        )
+        return db
+    }
+
+    private val presentWithMissingForm =
+        contractWithForms(
+            "Indicative",
+            mapOf(
+                1 to
+                    ConjugationCategory(
+                        tenseTitle = "Present",
+                        tenseForms =
+                            mapOf(
+                                1 to TenseForm(label = "1ps", value = "firstSingular"),
+                                2 to TenseForm(label = "2ps", value = "secondSingular"),
+                                3 to TenseForm(label = "3ps", value = "thirdSingular"),
+                                4 to TenseForm(label = "1pp", value = "firstPlural"),
+                                5 to TenseForm(label = "2pp", value = "secondPlural"),
+                                6 to TenseForm(label = "3pp", value = "thirdPlural"),
+                            ),
+                    ),
+                2 to
+                    ConjugationCategory(
+                        tenseTitle = "Empty Tense",
+                        tenseForms =
+                            mapOf(
+                                1 to TenseForm(label = "1ps", value = "emptyOne"),
+                                2 to TenseForm(label = "2ps", value = "emptyTwo"),
+                            ),
+                    ),
+            ),
+        )
+
+    @Test
+    fun keepEmptyFormsKeepsMissingFormInItsPosition() {
+        every { fileManager.getConjugateDatabase(any()) } answers { createDatabaseWithMissingForms() }
+
+        val result = manager.getStructuredConjugations("ES", presentWithMissingForm, "ser", keepEmptyForms = true)
+
+        assertNotNull(result)
+        assertEquals(
+            listOf("1ps" to "soy", "2ps" to "", "3ps" to "es", "1pp" to "somos", "2pp" to "sois", "3pp" to "son"),
+            result!!["Indicative"]!!["Present"],
+        )
+    }
+
+    @Test
+    fun defaultDropsMissingFormsForKeyboard() {
+        every { fileManager.getConjugateDatabase(any()) } answers { createDatabaseWithMissingForms() }
+
+        val result = manager.getStructuredConjugations("ES", presentWithMissingForm, "ser")
+
+        assertNotNull(result)
+        assertEquals(
+            listOf("1ps" to "soy", "3ps" to "es", "1pp" to "somos", "2pp" to "sois", "3pp" to "son"),
+            result!!["Indicative"]!!["Present"],
+        )
+    }
+
+    @Test
+    fun categoryWithAllFormsEmptyIsHiddenEitherWay() {
+        every { fileManager.getConjugateDatabase(any()) } answers { createDatabaseWithMissingForms() }
+
+        val withPlaceholders = manager.getStructuredConjugations("ES", presentWithMissingForm, "ser", keepEmptyForms = true)
+        val withoutPlaceholders = manager.getStructuredConjugations("ES", presentWithMissingForm, "ser")
+
+        assertNotNull(withPlaceholders)
+        assertNotNull(withoutPlaceholders)
+        assertTrue(withPlaceholders!!["Indicative"]!!.containsKey("Present"))
+        assertTrue(withoutPlaceholders!!["Indicative"]!!.containsKey("Present"))
+        assertNull(withPlaceholders["Indicative"]!!["Empty Tense"])
+        assertNull(withoutPlaceholders["Indicative"]!!["Empty Tense"])
+    }
 }
