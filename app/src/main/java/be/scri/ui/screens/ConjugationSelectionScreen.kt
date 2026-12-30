@@ -422,6 +422,14 @@ private fun TenseOptionText(text: String) {
     )
 }
 
+internal fun <T> conjugationRowsByColumn(forms: List<T>): List<List<T>> {
+    val rowCount = (forms.size + 1) / 2
+    return List(rowCount) { row ->
+        val right = row + rowCount
+        if (right < forms.size) listOf(forms[row], forms[right]) else listOf(forms[row])
+    }
+}
+
 @Composable
 private fun TenseGroupGridSection(
     groupTitle: String,
@@ -490,7 +498,7 @@ private fun TenseGroupGridSection(
                         )
                     }
 
-                    val chunkedForms = forms.chunked(2)
+                    val chunkedForms = conjugationRowsByColumn(forms)
                     chunkedForms.forEachIndexed { rowIndex, pair ->
                         Row(
                             modifier =

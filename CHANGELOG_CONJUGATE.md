@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Conjugation tables now fill each column from top to bottom, starting with the left column ([#938](https://github.com/scribe-org/Scribe-Android/issues/938)).
+
 ## Conjugate-Android v1.4.0
 
 ### ✨ New Features
